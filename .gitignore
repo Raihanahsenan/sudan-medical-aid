@@ -1,0 +1,32 @@
+# Node modules
+node_modules/
+
+# Uploaded files (user content)
+uploads/*
+!uploads/.gitkeep
+
+# Debug/test files
+debug_*.php
+test_*.php
+
+# Environment files
+.env
+.env.local
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+error_log
+
+# Temporary files
+*.tmp
+*.temp

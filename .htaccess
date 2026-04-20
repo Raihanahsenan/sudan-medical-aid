@@ -1,0 +1,13 @@
+# Enable CSS MIME type
+AddType text/css .css
+
+# Enable proper caching
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresByType text/css "access plus 1 week"
+</IfModule>
+
+# Disable caching for development (uncomment if needed)
+# <FilesMatch "\.(css|js)$">
+#     Header set Cache-Control "no-cache, no-store, must-revalidate"
+# </FilesMatch>

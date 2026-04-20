@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case Details - Sudan Medical Aid</title>
+    <link href="../css/styles.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="min-h-screen bg-background text-foreground antialiased font-sans">
+    
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 bg-card/95 backdrop-blur-md border-b border-border">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16 lg:h-20">
+                <a href="../index.html" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center shadow-md group-hover:scale-105 transition-transform border border-border">
+                        <svg viewBox="0 0 100 100" class="w-7 h-7 text-primary" fill="currentColor">
+                            <path d="M50 5C25.1 5 5 25.1 5 50s20.1 45 45 45c15.5 0 29.3-7.9 37.4-19.9C78.3 83.5 65.1 90 50 90c-22.1 0-40-17.9-40-40s17.9-40 40-40c15.1 0 28.3 8.4 35 20.7C76.9 17.6 64.4 5 50 5z"/>
+                        </svg>
+                    </div>
+                    <div class="hidden sm:block">
+                        <h1 class="font-serif font-bold text-lg text-foreground leading-tight">Sudanese Red Crescent</h1>
+                        <p class="text-xs text-muted-foreground">Medical Aid Platform</p>
+                    </div>
+                </a>
+                <a href="./cases.html" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-muted transition-colors text-sm font-medium">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    Back to Cases
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Loading State -->
+    <div id="loading-state" class="container mx-auto px-4 py-20 text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+        <p class="text-muted-foreground">Loading case details...</p>
+    </div>
+
+    <!-- Case Content -->
+    <div id="case-content" class="hidden">
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid lg:grid-cols-3 gap-8">
+                <!-- Main Content -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Image -->
+                    <div class="relative aspect-video rounded-xl overflow-hidden">
+                        <img id="case-image" src="" alt="" class="w-full h-full object-cover">
+                        <div id="urgent-badge" class="hidden absolute top-4 left-4 px-4 py-2 rounded-full bg-red-600 text-white text-sm font-semibold animate-pulse">
+                            Urgent Case
+                        </div>
+                        <div id="case-type-badge" class="absolute top-4 right-4 px-4 py-2 rounded-full bg-background/80 backdrop-blur-md text-sm font-semibold border border-border flex items-center gap-2">
+                        </div>
+                    </div>
+
+                    <!-- Title & Meta -->
+                    <div>
+                        <span id="case-category" class="inline-block px-4 py-1.5 rounded-full bg-muted text-sm font-semibold mb-4"></span>
+                        <h1 class="font-serif text-3xl lg:text-4xl font-bold mb-6" id="case-title"></h1>
+                        
+                        <div class="flex flex-wrap items-center gap-6 text-muted-foreground">
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="map-pin" class="w-5 h-5"></i>
+                                <span id="case-location"></span>
+                            </span>
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="clock" class="w-5 h-5"></i>
+                                <span id="days-left"></span> days left
+                            </span>
+                            <span class="flex items-center gap-2">
+                                <i data-lucide="users" class="w-5 h-5"></i>
+                                <span id="donor-count"></span> donors
+                            </span>
+                            <span id="target-people-badge" class="flex items-center gap-2">
+                                <i data-lucide="users" class="w-5 h-5"></i>
+                                <span id="target-people"></span> target people
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Tabs -->
+                    <div class="bg-muted/30 rounded-xl p-1 inline-flex gap-1">
+                        <button onclick="switchTab('about')" class="tab-btn active px-6 py-3 rounded-lg font-medium bg-background shadow-sm" data-tab="about">About</button>
+                        <button onclick="switchTab('donations')" class="tab-btn px-6 py-3 rounded-lg font-medium hover:bg-background/50" data-tab="donations">
+                            Donations (<span id="tab-donor-count">0</span>)
+                        </button>
+                        <button onclick="switchTab('updates')" class="tab-btn px-6 py-3 rounded-lg font-medium hover:bg-background/50" data-tab="updates">Updates</button>
+                    </div>
+
+                    <!-- About Tab -->
+                    <div id="about-tab" class="tab-content">
+                        <!-- Case Type Details -->
+                        <div id="treatment-details" class="hidden p-6 bg-red-50 rounded-xl border border-red-200 mb-6">
+                            <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+                                <i data-lucide="stethoscope" class="w-6 h-6 text-red-600"></i>
+                                Treatment Details
+                            </h3>
+                            <div class="space-y-3">
+                                <div>
+                                    <span class="text-muted-foreground text-sm">Specialty:</span>
+                                    <p class="font-semibold text-lg capitalize" id="specialty"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="medication-details" class="hidden p-6 bg-blue-50 rounded-xl border border-blue-200 mb-6">
+                            <h3 class="font-semibold text-lg mb-4 flex items-center gap-2">
+                                <i data-lucide="pill" class="w-6 h-6 text-blue-600"></i>
+                                Medication Details
+                            </h3>
+                            <div class="space-y-3">
+                                <div>
+                                    <span class="text-muted-foreground text-sm">Medication Type:</span>
+                                    <p class="font-semibold text-lg" id="medication-type">Prescription Medication</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="rounded-xl border bg-card p-6">
+                            <h2 class="font-serif text-2xl font-semibold mb-4">About This Case</h2>
+                            <p class="text-muted-foreground leading-relaxed mb-4" id="case-description"></p>
+                            <p class="text-muted-foreground leading-relaxed">
+                                The patient has been verified by our medical team and all documentation has been reviewed. 
+                                100% of donations go directly towards the medical treatment costs at our partner hospitals.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Donations Tab -->
+                    <div id="donations-tab" class="tab-content hidden">
+                        <div class="rounded-xl border bg-card p-6">
+                            <h2 class="font-serif text-2xl font-semibold mb-6 flex items-center gap-2">
+                                <i data-lucide="heart" class="w-6 h-6 text-primary"></i>
+                                Recent Donations
+                            </h2>
+                            <div id="donations-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- Updates Tab -->
+                    <div id="updates-tab" class="tab-content hidden">
+                        <div class="rounded-xl border bg-card p-6">
+                            <h2 class="font-serif text-2xl font-semibold mb-6">Recent Updates</h2>
+                            <div class="space-y-6" id="updates-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Donation Sidebar -->
+                <div class="lg:col-span-1">
+                    <div class="sticky top-24 rounded-xl border bg-gradient-to-br from-primary/5 to-accent/5 shadow-lg">
+                        <div class="p-6">
+                            <!-- Progress -->
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between items-end">
+                                    <span class="font-serif text-3xl font-bold text-primary" id="raised-amount">$0</span>
+                                    <span class="text-muted-foreground text-sm">of <span id="goal-amount">$0</span></span>
+                                </div>
+                                <div class="h-3 w-full overflow-hidden rounded-full bg-secondary">
+                                    <div id="progress-bar" class="h-full bg-primary transition-all duration-500" style="width: 0%"></div>
+                                </div>
+                                <p class="text-sm text-muted-foreground">
+                                    <span id="progress-percentage">0</span>% funded • <span id="sidebar-days-left">0</span> days left
+                                </p>
+                            </div>
+
+                            <!-- Amount Selection -->
+                            <div class="space-y-4 mb-6">
+                                <p class="font-medium">Select amount:</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button onclick="selectAmount(50)" class="amount-btn px-4 py-2 rounded-lg border-2 border-border hover:border-primary hover:bg-primary hover:text-primary-foreground transition-all font-semibold">$50</button>
+                                    <button onclick="selectAmount(100)" class="amount-btn px-4 py-2 rounded-lg border-2 border-primary bg-primary text-primary-foreground transition-all font-semibold">$100</button>
+                                    <button onclick="selectAmount(250)" class="amount-btn px-4 py-2 rounded-lg border-2 border-border hover:border-primary hover:bg-primary hover:text-primary-foreground transition-all font-semibold">$250</button>
+                                    <button onclick="selectAmount(500)" class="amount-btn px-4 py-2 rounded-lg border-2 border-border hover:border-primary hover:bg-primary hover:text-primary-foreground transition-all font-semibold">$500</button>
+                                    <button onclick="selectAmount(1000)" class="amount-btn px-4 py-2 rounded-lg border-2 border-border hover:border-primary hover:bg-primary hover:text-primary-foreground transition-all font-semibold">$1000</button>
+                                    <button onclick="selectAmount(2500)" class="amount-btn px-4 py-2 rounded-lg border-2 border-border hover:border-primary hover:bg-primary hover:text-primary-foreground transition-all font-semibold">$2500</button>
+                                </div>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                                    <input type="number" id="custom-amount" placeholder="Custom amount" 
+                                           class="w-full pl-8 pr-3 py-2 rounded-lg border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                                           oninput="selectCustomAmount()">
+                                </div>
+                            </div>
+
+                            <!-- Donate Button -->
+                            <a id="donate-btn" href="" class="block w-full py-4 rounded-lg bg-gradient-hero text-primary-foreground font-bold text-center shadow-glow hover:shadow-elevated hover:scale-105 active:scale-95 transition-all text-lg mb-4">
+                                <i data-lucide="heart" class="w-5 h-5 inline mr-2"></i>
+                                Donate Now
+                            </a>
+
+                            <!-- Share Button -->
+                            <button onclick="shareCase()" class="w-full py-3 rounded-lg border-2 border-border hover:bg-muted transition-all font-semibold flex items-center justify-center gap-2">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                Share This Case
+                            </button>
+
+                            <p class="text-xs text-muted-foreground text-center mt-4">
+                                Donations are processed securely. 100% goes to medical care.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error State -->
+    <div id="error-state" class="hidden container mx-auto px-4 py-20 text-center">
+        <div class="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
+            <i data-lucide="alert-circle" class="w-8 h-8 text-red-600"></i>
+        </div>
+        <h2 class="text-2xl font-bold mb-2">Case Not Found</h2>
+        <p class="text-muted-foreground mb-6">The case you're looking for doesn't exist or has been removed.</p>
+        <a href="./cases.html" class="inline-flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            Back to Cases
+        </a>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-foreground text-primary-foreground">
+        <div class="container mx-auto px-4 py-12 lg:py-16">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+                <!-- Brand -->
+                <div class="space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+                            <i data-lucide="heart" class="w-5 h-5 text-primary-foreground"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-serif font-bold text-lg">Sudanese Red Crescent</h3>
+                            <p class="text-xs text-primary-foreground/70">Medical Aid Platform</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-primary-foreground/80 leading-relaxed">
+                        Connecting those in need with compassionate donors to provide life-saving medical care across Sudan.
+                    </p>
+                </div>
+
+                <!-- Quick Links -->
+                <div>
+                    <h4 class="font-serif font-semibold text-lg mb-4">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="./cases.html" class="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors">Medical Cases</a></li>
+                        <li><a href="./campaigns.html" class="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors">Campaigns</a></li>
+                        <li><a href="./donate.html" class="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors">Donate</a></li>
+                        <li><a href="./submit-case.html" class="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors">Submit a Case</a></li>
+                        <li><a href="./providers.html" class="text-sm text-primary-foreground/70 hover:text-primary-foreground transition-colors">Medical Providers</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact -->
+                <div>
+                    <h4 class="font-serif font-semibold text-lg mb-4">Contact Us</h4>
+                    <ul class="space-y-3">
+                        <li class="flex items-center gap-3 text-sm text-primary-foreground/80">
+                            <i data-lucide="map-pin" class="w-4 h-4 text-primary"></i>
+                            Khartoum, Sudan
+                        </li>
+                        <li class="flex items-center gap-3 text-sm text-primary-foreground/80">
+                            <i data-lucide="phone" class="w-4 h-4 text-primary"></i>
+                            +249 123 456 789
+                        </li>
+                        <li class="flex items-center gap-3 text-sm text-primary-foreground/80">
+                            <i data-lucide="mail" class="w-4 h-4 text-primary"></i>
+                            info@sudanrc-aid.org
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Social -->
+                <div>
+                    <h4 class="font-serif font-semibold text-lg mb-4">Follow Us</h4>
+                    <div class="flex gap-3">
+                        <a href="#" class="w-10 h-10 rounded-full bg-primary-foreground/10 flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors">
+                            <i data-lucide="facebook" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-primary-foreground/10 flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors">
+                            <i data-lucide="twitter" class="w-5 h-5"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-full bg-primary-foreground/10 flex items-center justify-center hover:bg-primary hover:text-primary-foreground transition-colors">
+                            <i data-lucide="instagram" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                    <p class="mt-4 text-sm text-primary-foreground/60">
+                        Stay updated with our latest campaigns and success stories.
+                    </p>
+                </div>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-primary-foreground/20 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <p class="text-sm text-primary-foreground/60">
+                    © 2024 Sudanese Red Crescent Medical Aid. All rights reserved.
+                </p>
+                <div class="flex gap-6 text-sm text-primary-foreground/60">
+                    <a href="#" class="hover:text-primary-foreground transition-colors">Privacy Policy</a>
+                    <a href="#" class="hover:text-primary-foreground transition-colors">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../js/nav-auth.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const caseId = urlParams.get('id');
+        let selectedDonationAmount = 100;
+        let caseData = null;
+
+        if (!caseId) {
+            showError();
+        } else {
+            fetchCaseDetails(caseId);
+        }
+
+        async function fetchCaseDetails(id) {
+            try {
+                const response = await fetch(`../api/get_case_details.php?id=${id}`);
+                const data = await response.json();
+
+                if (data.error || !data.case) {
+                    showError();
+                    return;
+                }
+
+                caseData = data.case;
+                renderCase(data.case, data.donations || []);
+            } catch (error) {
+                console.error('Error:', error);
+                showError();
+            }
+        }
+
+        function renderCase(caseObj, donations) {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('case-content').classList.remove('hidden');
+
+            // Image - Use case-specific images based on case title or default images
+            let imageSrc = '../assets/case-1.jpg';
+            if (caseObj.CASE_TITLE && caseObj.CASE_TITLE.toLowerCase().includes('ahmed')) {
+                imageSrc = '../assets/case-1.jpg';
+            } else if (caseObj.CASE_TITLE && caseObj.CASE_TITLE.toLowerCase().includes('fatima')) {
+                imageSrc = '../assets/case-2.jpg';
+            } else if (caseObj.CASE_TITLE && caseObj.CASE_TITLE.toLowerCase().includes('youssef')) {
+                imageSrc = '../assets/case-3.jpg';
+            } else if (caseObj.COVER_IMAGE) {
+                imageSrc = '../api/' + caseObj.COVER_IMAGE;
+            }
+            document.getElementById('case-image').src = imageSrc;
+            document.getElementById('case-image').alt = caseObj.CASE_TITLE;
+            
+            // Urgent badge
+            if (caseObj.CASE_URGENCY === 'critical' || caseObj.CASE_URGENCY === 'high') {
+                document.getElementById('urgent-badge').classList.remove('hidden');
+            }
+
+            // Case type badge - hide it for now
+            document.getElementById('case-type-badge').style.display = 'none';
+
+            // Category - Show case type as category
+            const categoryMap = {
+                'treatment': 'Cardiac',
+                'medication': 'Medication',
+                'surgery': 'Surgery',
+                'emergency': 'Emergency'
+            };
+            document.getElementById('case-category').textContent = categoryMap[caseObj.CASE_TYPE] || caseObj.CASE_TYPE || 'Medical';
+            
+            // Title
+            document.getElementById('case-title').textContent = caseObj.CASE_TITLE;
+            document.title = `${caseObj.CASE_TITLE} - Sudan Medical Aid`;
+
+            // Location
+            document.getElementById('case-location').textContent = caseObj.LOCATION || caseObj.CITY || 'Sudan';
+            
+            // Days left
+            const endDate = new Date(caseObj.END_DATE);
+            const now = new Date();
+            const daysLeft = Math.max(0, Math.ceil((endDate - now) / (1000 * 60 * 60 * 24)));
+            document.getElementById('days-left').textContent = daysLeft;
+            document.getElementById('sidebar-days-left').textContent = daysLeft;
+            
+            // Donor count
+            document.getElementById('donor-count').textContent = donations.length;
+            document.getElementById('tab-donor-count').textContent = donations.length;
+
+            // Target people
+            if (caseObj.TARGET_PEOPLE) {
+                document.getElementById('target-people').textContent = parseInt(caseObj.TARGET_PEOPLE).toLocaleString();
+            } else {
+                document.getElementById('target-people-badge').style.display = 'none';
+            }
+
+            // Description
+            document.getElementById('case-description').textContent = caseObj.CASE_DESC || caseObj.CASE_DESCRIPTION;
+
+            // Treatment/Medication details
+            if (caseObj.CASE_TYPE === 'treatment') {
+                const specialty = caseObj.SPECIALTY || 'Cardiology'; // Default for demo
+                document.getElementById('specialty').textContent = specialty;
+                document.getElementById('treatment-details').classList.remove('hidden');
+            } else if (caseObj.CASE_TYPE === 'medication') {
+                document.getElementById('medication-details').classList.remove('hidden');
+            }
+
+            // Progress
+            const raised = parseFloat(caseObj.COLLECTED_AMOUNT || caseObj.CASE_COLL_AMOUNT || 0);
+            const goal = parseFloat(caseObj.REQUESTED_AMOUNT || caseObj.CASE_REQ_AMOUNT);
+            const percentage = Math.min(Math.round((raised / goal) * 100), 100);
+            
+            document.getElementById('raised-amount').textContent = `$${raised.toLocaleString()}`;
+            document.getElementById('goal-amount').textContent = `$${goal.toLocaleString()}`;
+            document.getElementById('progress-bar').style.width = `${percentage}%`;
+            document.getElementById('progress-percentage').textContent = percentage;
+
+            // Donate button
+            document.getElementById('donate-btn').href = `donate.html?case=${caseObj.CASE_ID}&amount=${selectedDonationAmount}`;
+
+            // Donations list
+            renderDonations(donations);
+
+            // Updates
+            renderUpdates(caseObj, percentage, daysLeft);
+
+            lucide.createIcons();
+        }
+
+        function renderDonations(donations) {
+            const container = document.getElementById('donations-list');
+            
+            if (donations.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-muted-foreground">
+                        <i data-lucide="heart" class="w-12 h-12 mx-auto mb-3 opacity-50"></i>
+                        <p>No donations yet. Be the first to donate!</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = donations.map(donation => `
+                    <div class="flex items-center justify-between p-4 bg-muted/50 rounded-lg mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                                <i data-lucide="user" class="w-5 h-5 text-primary"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium">${donation.DONOR_NAME || 'Anonymous'}</p>
+                                <p class="text-xs text-muted-foreground">${new Date(donation.DONATION_DATE).toLocaleDateString()}</p>
+                            </div>
+                        </div>
+                        <span class="font-semibold text-primary">$${parseFloat(donation.AMOUNT).toLocaleString()}</span>
+                    </div>
+                `).join('');
+            }
+            
+            lucide.createIcons();
+        }
+
+        function renderUpdates(caseObj, percentage, daysLeft) {
+            const createdDate = new Date(caseObj.CASE_CREATED_AT || caseObj.CREATED_AT);
+            const updates = [
+                { 
+                    date: new Date().toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}), 
+                    text: `Case is currently ${percentage}% funded with ${daysLeft} days remaining. Thank you to all donors!` 
+                },
+                { 
+                    date: createdDate.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}), 
+                    text: 'Case verified and approved by our medical review team.' 
+                }
+            ];
+
+            document.getElementById('updates-list').innerHTML = updates.map(update => `
+                <div class="flex gap-4">
+                    <i data-lucide="check-circle" class="w-6 h-6 text-success shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-sm text-muted-foreground mb-1">${update.date}</p>
+                        <p class="leading-relaxed">${update.text}</p>
+                    </div>
+                </div>
+            `).join('');
+            
+            lucide.createIcons();
+        }
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-background', 'shadow-sm');
+            });
+
+            // Show selected tab
+            document.getElementById(tabName + '-tab').classList.remove('hidden');
+            const activeBtn = document.querySelector(`[data-tab="${tabName}"]`);
+            activeBtn.classList.add('active', 'bg-background', 'shadow-sm');
+        }
+
+        function selectAmount(amount) {
+            selectedDonationAmount = amount;
+            document.getElementById('custom-amount').value = '';
+            
+            // Update button styles
+            document.querySelectorAll('.amount-btn').forEach(btn => {
+                btn.classList.remove('border-primary', 'bg-primary', 'text-primary-foreground');
+                btn.classList.add('border-border');
+            });
+            event.target.classList.add('border-primary', 'bg-primary', 'text-primary-foreground');
+            event.target.classList.remove('border-border');
+            
+            // Update donate link
+            if (caseData) {
+                document.getElementById('donate-btn').href = `donate.html?case=${caseData.CASE_ID}&amount=${selectedDonationAmount}`;
+            }
+        }
+
+        function selectCustomAmount() {
+            const customAmount = document.getElementById('custom-amount').value;
+            if (customAmount && parseInt(customAmount) > 0) {
+                selectedDonationAmount = parseInt(customAmount);
+                
+                // Reset all amount buttons
+                document.querySelectorAll('.amount-btn').forEach(btn => {
+                    btn.classList.remove('border-primary', 'bg-primary', 'text-primary-foreground');
+                    btn.classList.add('border-border');
+                });
+                
+                // Update donate link
+                if (caseData) {
+                    document.getElementById('donate-btn').href = `donate.html?case=${caseData.CASE_ID}&amount=${selectedDonationAmount}`;
+                }
+            }
+        }
+
+        function shareCase() {
+            navigator.clipboard.writeText(window.location.href);
+            alert('Link copied to clipboard!');
+        }
+
+        function showError() {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('error-state').classList.remove('hidden');
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>

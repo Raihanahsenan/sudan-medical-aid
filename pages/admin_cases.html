@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Manage Medical Cases</title>
+    <link href="../css/styles.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body class="min-h-screen bg-background text-foreground">
+    <!-- Auth Check Container -->
+    <div id="auth-check" class="flex items-center justify-center min-h-screen">
+        <div class="text-center">
+            <i data-lucide="loader-2" class="w-8 h-8 animate-spin mx-auto mb-4 text-primary"></i>
+            <p>Checking authentication...</p>
+        </div>
+    </div>
+
+    <!-- Access Denied -->
+    <div id="access-denied" class="hidden flex items-center justify-center min-h-screen">
+        <div class="text-center bg-card border border-border rounded-xl p-8 shadow-elevated max-w-md">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-destructive/20 flex items-center justify-center">
+                <i data-lucide="shield-x" class="w-8 h-8 text-destructive"></i>
+            </div>
+            <h1 class="text-2xl font-bold mb-2">Access Denied</h1>
+            <p class="text-muted-foreground mb-6">You must be an admin to access this page.</p>
+            <a href="./auth.html"
+                class="inline-flex items-center justify-center gap-2 px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90">
+                <i data-lucide="log-in" class="w-4 h-4"></i>
+                Login
+            </a>
+        </div>
+    </div>
+
+    <!-- Main Admin Content -->
+    <div id="admin-content" class="hidden">
+        <!-- Header -->
+        <header class="bg-card border-b border-border py-4">
+            <div class="container mx-auto px-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-2xl font-bold">Medical Cases Management</h1>
+                        <p class="text-muted-foreground text-sm">Review and verify submitted medical cases</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="./dashboard.html"
+                            class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-secondary rounded-lg transition-colors">
+                            <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                            Dashboard
+                        </a>
+                        <a href="./admin_providers.html"
+                            class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-secondary rounded-lg transition-colors">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                            Providers
+                        </a>
+                        <a href="./admin_campaigns.html"
+                            class="flex items-center gap-2 px-4 py-2 text-sm hover:bg-secondary rounded-lg transition-colors">
+                            <i data-lucide="megaphone" class="w-4 h-4"></i>
+                            Campaigns
+                        </a>
+                        <a href="../index.html"
+                            class="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-lg hover:bg-secondary/80">
+                            <i data-lucide="home" class="w-4 h-4"></i>
+                            Home
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats -->
+        <div class="container mx-auto px-4 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-card border border-border rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-muted-foreground text-sm">Pending</span>
+                        <i data-lucide="clock" class="w-5 h-5 text-yellow-500"></i>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-pending">0</p>
+                </div>
+                <div class="bg-card border border-border rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-muted-foreground text-sm">Approved</span>
+                        <i data-lucide="check-circle" class="w-5 h-5 text-green-500"></i>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-approved">0</p>
+                </div>
+                <div class="bg-card border border-border rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-muted-foreground text-sm">Rejected</span>
+                        <i data-lucide="x-circle" class="w-5 h-5 text-red-500"></i>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-rejected">0</p>
+                </div>
+                <div class="bg-card border border-border rounded-xl p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-muted-foreground text-sm">Completed</span>
+                        <i data-lucide="flag" class="w-5 h-5 text-blue-500"></i>
+                    </div>
+                    <p class="text-3xl font-bold" id="stat-completed">0</p>
+                </div>
+            </div>
+
+            <!-- Pending Cases List -->
+            <div class="bg-card border border-border rounded-xl p-6">
+                <h2 class="text-xl font-bold mb-6 flex items-center gap-2">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    Pending Cases
+                </h2>
+
+                <div id="pending-list">
+                    <!-- Loading state -->
+                    <div class="flex items-center justify-center p-8">
+                        <i data-lucide="loader-2" class="w-6 h-6 animate-spin text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+        });
+
+        async function checkAuth() {
+            try {
+                const response = await fetch('../api/check_auth.php');
+                const data = await response.json();
+
+                if (data.authenticated && data.user.role === 'admin') {
+                    currentUser = data.user;
+                    showAdminContent();
+                } else {
+                    showAccessDenied();
+                }
+            } catch (e) {
+                console.error('Auth check failed:', e);
+                showAccessDenied();
+            }
+        }
+
+        function showAdminContent() {
+            document.getElementById('auth-check').classList.add('hidden');
+            document.getElementById('access-denied').classList.add('hidden');
+            document.getElementById('admin-content').classList.remove('hidden');
+            lucide.createIcons();
+            fetchStats();
+            fetchPendingCases();
+        }
+
+        function showAccessDenied() {
+            document.getElementById('auth-check').classList.add('hidden');
+            document.getElementById('admin-content').classList.add('hidden');
+            document.getElementById('access-denied').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function fetchStats() {
+            try {
+                const response = await fetch('../api/get_case_stats.php');
+                const data = await response.json();
+
+                if (data.stats) {
+                    document.getElementById('stat-pending').textContent = data.stats.pending || 0;
+                    document.getElementById('stat-approved').textContent = data.stats.approved || 0;
+                    document.getElementById('stat-rejected').textContent = data.stats.rejected || 0;
+                    document.getElementById('stat-completed').textContent = data.stats.completed || 0;
+                }
+            } catch (e) {
+                console.error('Stats fetch failed:', e);
+            }
+        }
+
+        async function fetchPendingCases() {
+            const list = document.getElementById('pending-list');
+
+            try {
+                const response = await fetch('../api/get_pending_cases.php');
+                const data = await response.json();
+
+                console.log('Pending cases response:', data);
+
+                if (!data.cases || data.cases.length === 0) {
+                    list.innerHTML = `
+                        <div class="p-8 text-center">
+                            <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-4 text-muted-foreground"></i>
+                            <p class="text-muted-foreground">No pending cases at the moment</p>
+                        </div>
+                    `;
+                    lucide.createIcons();
+                    return;
+                }
+
+                list.innerHTML = data.cases.map(caseItem => `
+                    <div id="case-${caseItem.CASE_ID}" class="border border-border rounded-xl p-6 mb-4 hover:border-primary/50 transition-colors">
+                        <div class="flex flex-col lg:flex-row gap-6">
+                            <!-- Case Info -->
+                            <div class="flex-1">
+                                <div class="flex items-start justify-between mb-3">
+                                    <div>
+                                        <h3 class="text-lg font-bold mb-1">${caseItem.CASE_TITLE}</h3>
+                                        <div class="flex flex-wrap gap-2 mb-2">
+                                            <span class="px-2 py-1 rounded-lg text-xs font-medium ${caseItem.CASE_TYPE === 'Treatment' ? 'bg-blue-500/20 text-blue-400' : 'bg-purple-500/20 text-purple-400'}">
+                                                ${caseItem.CASE_TYPE}
+                                            </span>
+                                            <span class="px-2 py-1 rounded-lg text-xs font-medium ${caseItem.CASE_URGENCY === 'urgent' ? 'bg-red-500/20 text-red-400' : caseItem.CASE_URGENCY === 'medium' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-green-500/20 text-green-400'}">
+                                                ${caseItem.CASE_URGENCY}
+                                            </span>
+                                            ${caseItem.SPECIALTY ? `<span class="px-2 py-1 rounded-lg text-xs font-medium bg-gray-500/20 text-gray-400">${caseItem.SPECIALTY}</span>` : ''}
+                                        </div>
+                                    </div>
+                                    <span class="text-xl font-bold text-primary">${Number(caseItem.CASE_REQ_AMOUNT).toLocaleString()} SDG</span>
+                                </div>
+                                
+                                <p class="text-muted-foreground text-sm mb-4">${caseItem.CASE_DESCRIPTION.substring(0, 200)}${caseItem.CASE_DESCRIPTION.length > 200 ? '...' : ''}</p>
+                                
+                                <!-- Patient Info -->
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                                    <div>
+                                        <span class="text-muted-foreground">Patient:</span>
+                                        <p class="font-medium">${caseItem.patient_name}</p>
+                                    </div>
+                                    <div>
+                                        <span class="text-muted-foreground">Age:</span>
+                                        <p class="font-medium">${caseItem.PAT_AGE} years</p>
+                                    </div>
+                                    <div>
+                                        <span class="text-muted-foreground">City:</span>
+                                        <p class="font-medium">${caseItem.PAT_CITY}</p>
+                                    </div>
+                                    <div>
+                                        <span class="text-muted-foreground">Submitted:</span>
+                                        <p class="font-medium">${new Date(caseItem.CASE_CREATED_AT).toLocaleDateString()}</p>
+                                    </div>
+                                </div>
+                                
+                                ${caseItem.TREATMENT_TYPE ? `<div class="mt-3 text-sm"><span class="text-muted-foreground">Treatment:</span> <span class="font-medium">${caseItem.TREATMENT_TYPE}</span></div>` : ''}
+                                ${caseItem.MEDICATION_NAME ? `<div class="mt-3 text-sm"><span class="text-muted-foreground">Medication:</span> <span class="font-medium">${caseItem.MEDICATION_NAME}</span></div>` : ''}
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="flex lg:flex-col gap-3">
+                                <button onclick="verifyCase(${caseItem.CASE_ID}, 'approve')" 
+                                    class="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors">
+                                    <i data-lucide="check" class="w-4 h-4"></i>
+                                    Approve
+                                </button>
+                                <button onclick="verifyCase(${caseItem.CASE_ID}, 'reject')" 
+                                    class="flex-1 lg:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                    Reject
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+                lucide.createIcons();
+
+            } catch (error) {
+                console.error('Error fetching cases:', error);
+                list.innerHTML = `
+                    <div class="p-6 text-center text-red-500">
+                        <i data-lucide="alert-circle" class="w-6 h-6 mx-auto mb-2"></i>
+                        Error loading data. Check console for details.
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        async function verifyCase(id, action) {
+            if (!confirm(`Are you sure you want to ${action} this case?`)) return;
+
+            try {
+                const formData = new FormData();
+                formData.append('id', id);
+                formData.append('action', action);
+
+                console.log('Sending verify request for case:', id, action);
+
+                const response = await fetch('../api/verify_case.php', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                console.log('Verify response:', data);
+
+                if (response.ok) {
+                    // Remove the case card with animation
+                    const card = document.getElementById(`case-${id}`);
+                    if (card) {
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.95)';
+                        card.style.transition = 'all 0.3s ease';
+                        setTimeout(() => {
+                            card.remove();
+                            // Check if list is empty
+                            const remaining = document.querySelectorAll('[id^="case-"]').length;
+                            if (remaining === 0) {
+                                document.getElementById('pending-list').innerHTML = `
+                                    <div class="p-8 text-center">
+                                        <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-4 text-muted-foreground"></i>
+                                        <p class="text-muted-foreground">No pending cases at the moment</p>
+                                    </div>
+                                `;
+                                lucide.createIcons();
+                            }
+                        }, 300);
+                    }
+
+                    // Refresh stats
+                    fetchStats();
+
+                    // Show success message
+                    alert(`Case ${action}d successfully!`);
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to verify case. Please try again.');
+            }
+        }
+    </script>
+</body>
+
+</html>
